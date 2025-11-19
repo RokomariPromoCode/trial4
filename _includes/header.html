@@ -1,18 +1,25 @@
+<!-- _includes/header.html -->
 <header id="siteHeader" class="site-header">
+  <!-- TOP ROW -->
   <div class="top-row">
     <div class="container header-inner">
-      <!-- MOBILE COMPACT -->
-      <div class="mobile-header mobile-only" style="width:100%;justify-content:space-between;align-items:center;">
-        <div class="mobile-left" style="display:flex;align-items:center;gap:10px">
+      <!-- MOBILE: logo + search + menu icon -->
+      <div class="mobile-header mobile-only" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="display:flex;align-items:center;gap:10px;">
           <img src="{{ '/assets/logo.png' | relative_url }}" alt="logo" class="logo">
-          <div class="site-title">
-            <span class="name">RokomariPromoCode</span>
-          </div>
         </div>
-        <button id="menuToggle" aria-label="Open menu" class="hamburger">☰</button>
+
+        <!-- mobile search sits in the top row -->
+        <div style="flex:1;margin:0 10px;">
+          <input id="globalSearchMobile" type="search" placeholder="Search title, author, category..." style="width:100%;padding:8px 10px;border-radius:10px;border:1px solid #e6e9ef;font-size:14px" />
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="menuToggle" aria-label="Open menu" class="hamburger">☰</button>
+        </div>
       </div>
 
-      <!-- DESKTOP FULL -->
+      <!-- DESKTOP: logo + title + socials + search (unchanged) -->
       <div class="desktop-header desktop-only" style="width:100%;display:flex;align-items:center;justify-content:space-between;">
         <div class="brand" style="display:flex;align-items:center;gap:12px;">
           <img src="{{ '/assets/logo.png' | relative_url }}" alt="logo" class="logo">
@@ -38,7 +45,14 @@
     </div>
   </div>
 
-  <!-- Desktop Menu Row -->
+  <!-- MOBILE: SECOND LINE - Prominent Title -->
+  <div class="mobile-title-row mobile-only" style="background:transparent;padding:8px 0;border-bottom:1px solid rgba(0,0,0,0.03);">
+    <div class="container" style="display:flex;align-items:center;justify-content:center;">
+      <h1 style="margin:0;font-size:18px;font-weight:800;">Rokomari Promo Code</h1>
+    </div>
+  </div>
+
+  <!-- DESKTOP: SECOND ROW (professional menu) -->
   <nav class="menu-row desktop-only">
     <div class="container menu-row-inner">
       <ul id="menuItems" class="menu inline-menu">
@@ -56,17 +70,12 @@
     </div>
   </nav>
 
-  <!-- Mobile Slide Menu -->
+  <!-- Mobile Slide Menu (NO SEARCH inside) -->
   <aside id="mobileMenu" class="mobile-menu" aria-hidden="true">
     <div class="mobile-menu-inner">
       <button id="mobileMenuClose" class="mobile-close" aria-label="Close menu">✕</button>
 
-      <div class="mobile-search">
-        <input id="mobileSearch" type="search" placeholder="Search title, author, category..." />
-        <button id="mobileSearchBtn">🔍</button>
-      </div>
-
-      <nav class="mobile-nav">
+      <nav class="mobile-nav" aria-label="Mobile navigation">
         <ul>
           <li><a href="{{ '/' | relative_url }}">Home</a></li>
           <li><a href="#">Categories</a></li>
