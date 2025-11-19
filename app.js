@@ -1,169 +1,299 @@
-// app.js - responsive menu + hide-on-scroll + search + lazy load
-const DATA_URL = 'data.json';
-const BATCH_SIZE = 10;
-let allData = [];
-let index = 0;
-let observer = null;
+// app.js
+// Full client-side application: data load, lazy batching, search, mobile slide menu, header hide-on-scroll
+// Place at repo root and ensure your page references "/app.js" (use relative_url in Jekyll).
 
-// small escaping helpers
-function escapeHtml(s){ if(!s) return ''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function escapeAttr(s){ if(!s) return ''; return s.replace(/"/g,'%22'); }
+(() => {
+  // CONFIG
+  const DATA_URL = 'data.json';      // relative path
+  const BATCH_SIZE = 10;
+  const SENTINEL_ID = 'sentinel';
+  const CARDS_CONTAINER_ID = 'cardsArea';
+  const SPINNER_ID = 'spinner';
+  const ENDMSG_ID = 'endMessage';
+  const STATS_ID = 'stats';
 
-function placeholderSVG(){ return `<svg width="140" height="140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"><rect width="100%" height="100%" fill="#f4f6f8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#b0b7bd" font-size="13">No image</text></svg>`; }
+  // state
+  let allData = [];
+  let index = 0;
+  let io = null;
 
-function createCard(item){
-  const article = document.createElement('article');
-  article.className = 'card';
-  article.innerHTML = `
-    <div class="card-content">
-      <div class="media">${ item.img ? `<img src="${escapeAttr(item.img)}" alt="${escapeHtml(item.title)}" loading="lazy">` : placeholderSVG() }</div>
-      <div class="body">
-        <h3 class="title">${escapeHtml(item.title)}</h3>
-        <div class="hr"></div>
-        <p class="desc">${escapeHtml(item.desc || '')}</p>
-        <div class="offer-row">
-          <div class="offer-text">ডিসকাউন্ট পেতে এখানে কিনুন</div>
-          <a class="btn" href="${escapeAttr(item.link)}" target="_blank" rel="noopener">Buy Now</a>
+  // ----------------- Utilities -----------------
+  const qs = (sel, parent = document) => parent.querySelector(sel);
+  const qsa = (sel, parent = document) => Array.from(parent.querySelectorAll(sel));
+
+  function safeText(s) {
+    if (!s) return '';
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+  function safeAttr(s) {
+    if (!s) return '';
+    return String(s).replace(/"/g, '%22');
+  }
+
+  function placeholderSVG() {
+    return `<svg width="140" height="140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+      <rect width="100%" height="100%" fill="#f4f6f8"/>
+      <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#b0b7bd" font-size="13">No image</text>
+    </svg>`;
+  }
+
+  // ----------------- Card creation -----------------
+  function createCard(item) {
+    // item: { title, img, desc, full_desc, link }
+    const article = document.createElement('article');
+    article.className = 'card';
+
+    const imgHtml = item.img
+      ? `<img src="${safeAttr(item.img)}" alt="${safeText(item.title)}" loading="lazy">`
+      : placeholderSVG();
+
+    article.innerHTML = `
+      <div class="card-content">
+        <div class="media">${imgHtml}</div>
+        <div class="body">
+          <h3 class="title">${safeText(item.title)}</h3>
+          <div class="hr"></div>
+          <p class="desc">${safeText(item.desc || '')}</p>
+          <div class="offer-row">
+            <div class="offer-text">ডিসকাউন্ট পেতে এখানে কিনুন</div>
+            <a class="btn" href="${safeAttr(item.link)}" target="_blank" rel="noopener noreferrer">Buy Now</a>
+          </div>
         </div>
       </div>
-    </div>`;
-  return article;
-}
-
-async function fetchData(){
-  try{
-    const res = await fetch(DATA_URL);
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    allData = await res.json();
-    document.getElementById('stats').textContent = `${allData.length} items`;
-    loadNextBatch();
-  }catch(err){
-    console.error('Failed to load data.json', err);
-    document.getElementById('stats').textContent = 'Failed to load items';
-  }
-}
-
-function loadNextBatch(){
-  const spinner = document.getElementById('spinner');
-  const endMsg = document.getElementById('endMessage');
-  spinner.hidden = false;
-  setTimeout(()=>{
-    const container = document.getElementById('cardsArea');
-    const items = allData.slice(index, index + BATCH_SIZE);
-    items.forEach(it => container.appendChild(createCard(it)));
-    index += items.length;
-    spinner.hidden = true;
-    if(index >= allData.length){
-      endMsg.hidden = false;
-      if(observer && document.getElementById('sentinel')) observer.unobserve(document.getElementById('sentinel'));
-    }
-  }, 120);
-}
-
-function performSearch(q){
-  q = (q||'').trim().toLowerCase();
-  const container = document.getElementById('cardsArea');
-  container.innerHTML = '';
-  index = 0;
-  document.getElementById('endMessage').hidden = true;
-
-  if(!q){
-    loadNextBatch();
-    document.getElementById('stats').textContent = `${allData.length} items`;
-    return;
+    `;
+    return article;
   }
 
-  const results = allData.filter(item => {
-    const hay = (item.title + ' ' + (item.desc || '') + ' ' + (item.full_desc || '')).toLowerCase();
-    return hay.includes(q);
-  });
+  // ----------------- Rendering / Batching -----------------
+  function appendBatch() {
+    const container = document.getElementById(CARDS_CONTAINER_ID);
+    const spinner = document.getElementById(SPINNER_ID);
+    const endmsg = document.getElementById(ENDMSG_ID);
+    if (!container) return;
 
-  document.getElementById('stats').textContent = `${results.length} matches`;
-  results.forEach(it => container.appendChild(createCard(it)));
-}
+    spinner && (spinner.hidden = false);
 
-// ---------------- Menu & UI binding ----------------
-function bindUI(){
-  // desktop search (visible only on desktop)
-  const desktopSearchBtn = document.getElementById('searchBtn');
-  const desktopSearchInput = document.getElementById('globalSearch');
-  if(desktopSearchBtn && desktopSearchInput){
-    desktopSearchBtn.addEventListener('click', ()=> performSearch(desktopSearchInput.value));
-    desktopSearchInput.addEventListener('keydown', (e)=> { if(e.key==='Enter') performSearch(desktopSearchInput.value); });
-  }
+    // tiny delay for UX
+    setTimeout(() => {
+      const batch = allData.slice(index, index + BATCH_SIZE);
+      for (const item of batch) {
+        container.appendChild(createCard(item));
+      }
+      index += batch.length;
+      spinner && (spinner.hidden = true);
 
-  // mobile search inside slide menu
-  const mobileSearchBtn = document.getElementById('mobileSearchBtn');
-  const mobileSearchInput = document.getElementById('mobileSearch');
-  if(mobileSearchBtn && mobileSearchInput){
-    mobileSearchBtn.addEventListener('click', ()=> {
-      performSearch(mobileSearchInput.value);
-      closeMobileMenu();
-    });
-    mobileSearchInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ performSearch(mobileSearchInput.value); closeMobileMenu(); }});
-  }
-
-  // mobile menu open/close
-  const menuToggle = document.getElementById('menuToggle');
-  const mobileMenu = document.getElementById('mobileMenu');
-  const mobileClose = document.getElementById('mobileMenuClose');
-  if(menuToggle && mobileMenu){
-    menuToggle.addEventListener('click', ()=> mobileMenu.classList.add('open'));
-  }
-  if(mobileClose && mobileMenu){
-    mobileClose.addEventListener('click', ()=> mobileMenu.classList.remove('open'));
-  }
-
-  // close mobile menu if user taps link (delegation)
-  mobileMenu && mobileMenu.addEventListener('click', (ev)=>{
-    if(ev.target && ev.target.tagName === 'A'){ mobileMenu.classList.remove('open'); }
-  });
-}
-
-// close mobile menu helper
-function closeMobileMenu(){ const mm = document.getElementById('mobileMenu'); mm && mm.classList.remove('open'); }
-
-// ---------------- Header hide on scroll ----------------
-let lastScroll = window.scrollY;
-function initHeaderScrollHide(){
-  const header = document.getElementById('siteHeader');
-  let ticking = false;
-  window.addEventListener('scroll', ()=>{
-    if(!header) return;
-    const current = window.scrollY;
-    if(!ticking){
-      window.requestAnimationFrame(()=>{
-        if(current > lastScroll && current > 120){
-          // scrolling down -> hide
-          header.classList.add('hidden');
-          header.classList.remove('visible');
-        } else {
-          // scrolling up -> show
-          header.classList.remove('hidden');
-          header.classList.add('visible');
+      if (index >= allData.length) {
+        endmsg && (endmsg.hidden = false);
+        // stop observing sentinel
+        if (io && document.getElementById(SENTINEL_ID)) {
+          try { io.unobserve(document.getElementById(SENTINEL_ID)); } catch(e) {}
         }
-        lastScroll = current;
-        ticking = false;
-      });
-      ticking = true;
+      }
+    }, 120);
+  }
+
+  // ----------------- Data fetch -----------------
+  async function loadData() {
+    try {
+      const res = await fetch(DATA_URL);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      allData = await res.json();
+      document.getElementById(STATS_ID) && (document.getElementById(STATS_ID).textContent = `${allData.length} items`);
+      appendBatch();
+    } catch (err) {
+      console.error('Failed to load data.json:', err);
+      document.getElementById(STATS_ID) && (document.getElementById(STATS_ID).textContent = 'Failed to load items');
     }
-  });
-}
+  }
 
-// ---------------- IntersectionObserver for infinite load ----------------
-function initObserver(){
-  const sentinel = document.getElementById('sentinel');
-  if(!sentinel) return;
-  observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => { if(entry.isIntersecting) loadNextBatch(); });
-  }, {rootMargin:'400px'});
-  observer.observe(sentinel);
-}
+  // ----------------- Search -----------------
+  function performSearch(q) {
+    q = (q || '').trim().toLowerCase();
+    const container = document.getElementById(CARDS_CONTAINER_ID);
+    if (!container) return;
+    container.innerHTML = '';
+    index = 0;
+    document.getElementById(ENDMSG_ID) && (document.getElementById(ENDMSG_ID).hidden = true);
 
-// ---------------- Init ----------------
-document.addEventListener('DOMContentLoaded', async ()=>{
-  bindUI();
-  initHeaderScrollHide();
-  await fetchData();
-  initObserver();
-});
+    if (!q) {
+      // restore lazy loading
+      appendBatch();
+      document.getElementById(STATS_ID) && (document.getElementById(STATS_ID).textContent = `${allData.length} items`);
+      return;
+    }
+
+    const matches = allData.filter(item => {
+      const hay = (item.title || '') + ' ' + (item.desc || '') + ' ' + (item.full_desc || '');
+      return hay.toLowerCase().includes(q);
+    });
+
+    document.getElementById(STATS_ID) && (document.getElementById(STATS_ID).textContent = `${matches.length} matches`);
+    for (const it of matches) container.appendChild(createCard(it));
+  }
+
+  // ----------------- IntersectionObserver -----------------
+  function initObserver() {
+    const sentinel = document.getElementById(SENTINEL_ID);
+    if (!sentinel) {
+      console.warn('No sentinel element found for lazy loading.');
+      return;
+    }
+    io = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) appendBatch();
+      }
+    }, { rootMargin: '400px' });
+    io.observe(sentinel);
+  }
+
+  // ----------------- Mobile Menu (slide from right) -----------------
+  function openMobileMenu() {
+    const menu = document.getElementById('mobileMenu');
+    if (!menu) return;
+    menu.classList.add('open');
+    menu.setAttribute('aria-hidden', 'false');
+    // add overlay
+    showMenuOverlay();
+    // lock body scroll
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeMobileMenu() {
+    const menu = document.getElementById('mobileMenu');
+    if (!menu) return;
+    menu.classList.remove('open');
+    menu.setAttribute('aria-hidden', 'true');
+    hideMenuOverlay();
+    document.body.style.overflow = '';
+  }
+
+  function showMenuOverlay() {
+    let overlay = document.getElementById('menuOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'menuOverlay';
+      overlay.style.position = 'fixed';
+      overlay.style.inset = '0';
+      overlay.style.background = 'rgba(0,0,0,0.28)';
+      overlay.style.zIndex = '115';
+      overlay.style.opacity = '0';
+      overlay.style.transition = 'opacity .22s ease';
+      document.body.appendChild(overlay);
+      // click closes menu
+      overlay.addEventListener('click', () => closeMobileMenu());
+      // pressing Escape closes menu
+      window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMobileMenu(); });
+      // prevent overlay from intercepting touches from underlying content accidentally
+      overlay.addEventListener('touchstart', (ev)=> ev.stopPropagation());
+    }
+    overlay.style.opacity = '1';
+  }
+
+  function hideMenuOverlay() {
+    const overlay = document.getElementById('menuOverlay');
+    if (!overlay) return;
+    overlay.style.opacity = '0';
+    setTimeout(() => { overlay.parentNode && overlay.parentNode.removeChild(overlay); }, 260);
+  }
+
+  // ----------------- Header hide on scroll -----------------
+  function initHeaderScrollHide() {
+    const header = document.getElementById('siteHeader');
+    if (!header) return;
+    let last = window.scrollY;
+    let ticking = false;
+    window.addEventListener('scroll', () => {
+      const current = window.scrollY;
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          if (current > last && current > 120) {
+            header.classList.add('hidden');
+            header.classList.remove('visible');
+          } else {
+            header.classList.remove('hidden');
+            header.classList.add('visible');
+          }
+          last = current;
+          ticking = false;
+        });
+        ticking = true;
+      }
+    }, { passive: true });
+  }
+
+  // ----------------- Bind UI elements -----------------
+  function bindUI() {
+    // Desktop search
+    const desktopSearchBtn = qs('#searchBtn');
+    const desktopSearchInput = qs('#globalSearch');
+    if (desktopSearchBtn && desktopSearchInput) {
+      desktopSearchBtn.addEventListener('click', () => performSearch(desktopSearchInput.value));
+      desktopSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') performSearch(desktopSearchInput.value); });
+    }
+
+    // Mobile search (inside slide)
+    const mobileSearchBtn = qs('#mobileSearchBtn');
+    const mobileSearchInput = qs('#mobileSearch');
+    if (mobileSearchBtn && mobileSearchInput) {
+      mobileSearchBtn.addEventListener('click', () => {
+        performSearch(mobileSearchInput.value);
+        closeMobileMenu();
+      });
+      mobileSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { performSearch(mobileSearchInput.value); closeMobileMenu(); }});
+    }
+
+    // Menu toggle (mobile)
+    const menuToggle = qs('#menuToggle');
+    const menuClose = qs('#mobileMenuClose');
+    const mobileMenu = qs('#mobileMenu');
+    if (menuToggle && mobileMenu) {
+      menuToggle.addEventListener('click', () => openMobileMenu());
+    }
+    if (menuClose && mobileMenu) {
+      menuClose.addEventListener('click', () => closeMobileMenu());
+    }
+
+    // Close mobile menu when clicking a link inside it
+    if (mobileMenu) {
+      mobileMenu.addEventListener('click', (ev) => {
+        const a = ev.target.closest && ev.target.closest('a');
+        if (a) closeMobileMenu();
+      });
+    }
+
+    // Desktop inline menu links: no special behavior needed
+
+    // Accessibility: close menu on Escape globally
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeMobileMenu();
+      }
+    });
+  }
+
+  // ----------------- Init all -----------------
+  async function init() {
+    // ensure required DOM elements exist (graceful fallback)
+    if (!document.getElementById(CARDS_CONTAINER_ID)) {
+      console.warn(`Element #${CARDS_CONTAINER_ID} not found — cards will not render.`);
+    }
+    if (!document.getElementById(SENTINEL_ID)) {
+      console.warn(`Element #${SENTINEL_ID} (sentinel) not found — lazy loading will not work.`);
+    }
+
+    bindUI();
+    initHeaderScrollHide();
+    await loadData();
+    initObserver();
+  }
+
+  // Start when DOM ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
