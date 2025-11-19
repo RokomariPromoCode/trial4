@@ -1,10 +1,6 @@
 // app.js
-// Full client-side application: data load, lazy batching, search, mobile slide menu, header hide-on-scroll
-// Place at repo root and ensure your page references "/app.js" (use relative_url in Jekyll).
-
 (() => {
-  // CONFIG
-  const DATA_URL = 'data.json';      // relative path
+  const DATA_URL = 'data.json';
   const BATCH_SIZE = 10;
   const SENTINEL_ID = 'sentinel';
   const CARDS_CONTAINER_ID = 'cardsArea';
@@ -12,21 +8,16 @@
   const ENDMSG_ID = 'endMessage';
   const STATS_ID = 'stats';
 
-  // state
   let allData = [];
   let index = 0;
   let io = null;
 
-  // ----------------- Utilities -----------------
   const qs = (sel, parent = document) => parent.querySelector(sel);
   const qsa = (sel, parent = document) => Array.from(parent.querySelectorAll(sel));
 
   function safeText(s) {
     if (!s) return '';
-    return String(s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
   function safeAttr(s) {
     if (!s) return '';
@@ -40,9 +31,7 @@
     </svg>`;
   }
 
-  // ----------------- Card creation -----------------
   function createCard(item) {
-    // item: { title, img, desc, full_desc, link }
     const article = document.createElement('article');
     article.className = 'card';
 
@@ -67,7 +56,6 @@
     return article;
   }
 
-  // ----------------- Rendering / Batching -----------------
   function appendBatch() {
     const container = document.getElementById(CARDS_CONTAINER_ID);
     const spinner = document.getElementById(SPINNER_ID);
@@ -76,7 +64,6 @@
 
     spinner && (spinner.hidden = false);
 
-    // tiny delay for UX
     setTimeout(() => {
       const batch = allData.slice(index, index + BATCH_SIZE);
       for (const item of batch) {
@@ -87,7 +74,6 @@
 
       if (index >= allData.length) {
         endmsg && (endmsg.hidden = false);
-        // stop observing sentinel
         if (io && document.getElementById(SENTINEL_ID)) {
           try { io.unobserve(document.getElementById(SENTINEL_ID)); } catch(e) {}
         }
@@ -95,7 +81,6 @@
     }, 120);
   }
 
-  // ----------------- Data fetch -----------------
   async function loadData() {
     try {
       const res = await fetch(DATA_URL);
@@ -109,7 +94,6 @@
     }
   }
 
-  // ----------------- Search -----------------
   function performSearch(q) {
     q = (q || '').trim().toLowerCase();
     const container = document.getElementById(CARDS_CONTAINER_ID);
@@ -119,7 +103,6 @@
     document.getElementById(ENDMSG_ID) && (document.getElementById(ENDMSG_ID).hidden = true);
 
     if (!q) {
-      // restore lazy loading
       appendBatch();
       document.getElementById(STATS_ID) && (document.getElementById(STATS_ID).textContent = `${allData.length} items`);
       return;
@@ -134,7 +117,6 @@
     for (const it of matches) container.appendChild(createCard(it));
   }
 
-  // ----------------- IntersectionObserver -----------------
   function initObserver() {
     const sentinel = document.getElementById(SENTINEL_ID);
     if (!sentinel) {
@@ -149,15 +131,12 @@
     io.observe(sentinel);
   }
 
-  // ----------------- Mobile Menu (slide from right) -----------------
   function openMobileMenu() {
     const menu = document.getElementById('mobileMenu');
     if (!menu) return;
     menu.classList.add('open');
     menu.setAttribute('aria-hidden', 'false');
-    // add overlay
     showMenuOverlay();
-    // lock body scroll
     document.body.style.overflow = 'hidden';
   }
 
@@ -182,11 +161,8 @@
       overlay.style.opacity = '0';
       overlay.style.transition = 'opacity .22s ease';
       document.body.appendChild(overlay);
-      // click closes menu
       overlay.addEventListener('click', () => closeMobileMenu());
-      // pressing Escape closes menu
       window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMobileMenu(); });
-      // prevent overlay from intercepting touches from underlying content accidentally
       overlay.addEventListener('touchstart', (ev)=> ev.stopPropagation());
     }
     overlay.style.opacity = '1';
@@ -199,7 +175,6 @@
     setTimeout(() => { overlay.parentNode && overlay.parentNode.removeChild(overlay); }, 260);
   }
 
-  // ----------------- Header hide on scroll -----------------
   function initHeaderScrollHide() {
     const header = document.getElementById('siteHeader');
     if (!header) return;
@@ -224,9 +199,7 @@
     }, { passive: true });
   }
 
-  // ----------------- Bind UI elements -----------------
   function bindUI() {
-    // Desktop search
     const desktopSearchBtn = qs('#searchBtn');
     const desktopSearchInput = qs('#globalSearch');
     if (desktopSearchBtn && desktopSearchInput) {
@@ -234,7 +207,6 @@
       desktopSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') performSearch(desktopSearchInput.value); });
     }
 
-    // Mobile search (inside slide)
     const mobileSearchBtn = qs('#mobileSearchBtn');
     const mobileSearchInput = qs('#mobileSearch');
     if (mobileSearchBtn && mobileSearchInput) {
@@ -245,7 +217,6 @@
       mobileSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { performSearch(mobileSearchInput.value); closeMobileMenu(); }});
     }
 
-    // Menu toggle (mobile)
     const menuToggle = qs('#menuToggle');
     const menuClose = qs('#mobileMenuClose');
     const mobileMenu = qs('#mobileMenu');
@@ -256,7 +227,6 @@
       menuClose.addEventListener('click', () => closeMobileMenu());
     }
 
-    // Close mobile menu when clicking a link inside it
     if (mobileMenu) {
       mobileMenu.addEventListener('click', (ev) => {
         const a = ev.target.closest && ev.target.closest('a');
@@ -264,19 +234,10 @@
       });
     }
 
-    // Desktop inline menu links: no special behavior needed
-
-    // Accessibility: close menu on Escape globally
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeMobileMenu();
-      }
-    });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMobileMenu(); });
   }
 
-  // ----------------- Init all -----------------
   async function init() {
-    // ensure required DOM elements exist (graceful fallback)
     if (!document.getElementById(CARDS_CONTAINER_ID)) {
       console.warn(`Element #${CARDS_CONTAINER_ID} not found — cards will not render.`);
     }
@@ -290,7 +251,6 @@
     initObserver();
   }
 
-  // Start when DOM ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
