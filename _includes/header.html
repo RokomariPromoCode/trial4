@@ -1,0 +1,35 @@
+<!-- _includes/header.html -->
+<header class="site-header">
+  <div class="container header-inner">
+    <div class="brand">
+      <img src="{{ '/assets/logo.png' | relative_url }}" alt="logo" class="logo">
+      <div class="site-title">
+        <span class="name">Discount Books</span>
+        <small class="tag">Affiliate deals & summaries</small>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <button id="menuToggle" class="hamburger">☰</button>
+      <ul id="menuItems" class="menu">
+        <li><a href="{{ '/' | relative_url }}">Home</a></li>
+        <li><a href="#">Categories</a></li>
+        <li><a href="#">Latest</a></li>
+        <li><a href="#">Offers</a></li>
+      </ul>
+    </nav>
+
+    <div class="right-controls">
+      <div class="search-wrap">
+        <input id="globalSearch" type="search" placeholder="Search title, author, category..." />
+        <button id="searchBtn">🔍</button>
+        <div id="searchResults" class="search-results" hidden></div>
+      </div>
+      <div class="socials">
+        <a href="#" class="social">f</a>
+        <a href="#" class="social">ig</a>
+        <a href="#" class="social">yt</a>
+      </div>
+    </div>
+  </div>
+</header>
