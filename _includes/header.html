@@ -1,50 +1,66 @@
-<!-- _includes/header.html -->
-<header class="site-header" id="siteHeader">
-  <div class="container header-inner">
-    <div class="brand">
-      <img src="{{ '/assets/logo.png' | relative_url }}" alt="logo" class="logo">
-      <div class="site-title">
-        <span class="name">RokomariPromoCode</span>
-        <small class="tag">Affiliate deals & summaries</small>
+<header id="siteHeader" class="site-header">
+  <div class="top-row">
+    <div class="container header-inner">
+      <!-- MOBILE COMPACT -->
+      <div class="mobile-header mobile-only" style="width:100%;justify-content:space-between;align-items:center;">
+        <div class="mobile-left" style="display:flex;align-items:center;gap:10px">
+          <img src="{{ '/assets/logo.png' | relative_url }}" alt="logo" class="logo">
+          <div class="site-title">
+            <span class="name">RokomariPromoCode</span>
+          </div>
+        </div>
+        <button id="menuToggle" aria-label="Open menu" class="hamburger">☰</button>
+      </div>
+
+      <!-- DESKTOP FULL -->
+      <div class="desktop-header desktop-only" style="width:100%;display:flex;align-items:center;justify-content:space-between;">
+        <div class="brand" style="display:flex;align-items:center;gap:12px;">
+          <img src="{{ '/assets/logo.png' | relative_url }}" alt="logo" class="logo">
+          <div class="site-title">
+            <span class="name">RokomariPromoCode</span>
+            <small class="tag">Affiliate deals & summaries</small>
+          </div>
+        </div>
+
+        <div class="desktop-right" style="display:flex;align-items:center;gap:12px;">
+          <div class="socials desktop-only">
+            <a href="#" class="social" aria-label="Facebook">f</a>
+            <a href="#" class="social" aria-label="Instagram">ig</a>
+            <a href="#" class="social" aria-label="YouTube">yt</a>
+          </div>
+
+          <div class="search-wrap desktop-only">
+            <input id="globalSearch" type="search" placeholder="Search title, author, category..." />
+            <button id="searchBtn">🔍</button>
+          </div>
+        </div>
       </div>
     </div>
+  </div>
 
-    <!-- Desktop menu (visible on large screens) -->
-    <nav class="main-nav desktop-only" aria-label="Main navigation">
+  <!-- Desktop Menu Row -->
+  <nav class="menu-row desktop-only">
+    <div class="container menu-row-inner">
       <ul id="menuItems" class="menu inline-menu">
         <li><a href="{{ '/' | relative_url }}">Home</a></li>
         <li><a href="#">Categories</a></li>
         <li><a href="#">Latest</a></li>
         <li><a href="#">Offers</a></li>
+        <li><a href="#">About</a></li>
+        <li><a href="#">Contact</a></li>
       </ul>
-    </nav>
 
-    <!-- Right controls -->
-    <div class="right-controls">
-      <!-- search shown on desktop; hidden on mobile (mobile search inside slide menu) -->
-      <div class="search-wrap desktop-only">
-        <input id="globalSearch" type="search" placeholder="Search title, author, category..." />
-        <button id="searchBtn">🔍</button>
+      <div class="menu-actions">
+        <a class="small-link" href="#">Deals</a>
       </div>
-
-      <!-- social icons (hidden on mobile) -->
-      <div class="socials desktop-only">
-        <a href="#" class="social" aria-label="Facebook">f</a>
-        <a href="#" class="social" aria-label="Instagram">ig</a>
-        <a href="#" class="social" aria-label="YouTube">yt</a>
-      </div>
-
-      <!-- hamburger for mobile -->
-      <button id="menuToggle" class="hamburger mobile-only" aria-label="Open menu">☰</button>
     </div>
-  </div>
+  </nav>
 
-  <!-- Mobile slide menu (hidden by default) -->
-  <aside id="mobileMenu" class="mobile-menu">
+  <!-- Mobile Slide Menu -->
+  <aside id="mobileMenu" class="mobile-menu" aria-hidden="true">
     <div class="mobile-menu-inner">
       <button id="mobileMenuClose" class="mobile-close" aria-label="Close menu">✕</button>
 
-      <!-- put search inside mobile menu -->
       <div class="mobile-search">
         <input id="mobileSearch" type="search" placeholder="Search title, author, category..." />
         <button id="mobileSearchBtn">🔍</button>
@@ -56,6 +72,8 @@
           <li><a href="#">Categories</a></li>
           <li><a href="#">Latest</a></li>
           <li><a href="#">Offers</a></li>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Contact</a></li>
         </ul>
       </nav>
 
