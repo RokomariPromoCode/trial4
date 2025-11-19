@@ -1,6 +1,4 @@
 title: Rokomari Promo Code
 description: Buy Rokomari books with discount.
-markdown: kramdown
 theme: null
-exclude:
-  - README.md
+baseurl: "/trial"
