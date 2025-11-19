@@ -1,29 +1,30 @@
----
-layout: default
-title: Contact
----
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Contact — Rokomari Promo Code</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <main>
+    <section class="container">
+      <h2>Contact Us</h2>
+      <p>Write your content here...</p>
+      <!-- your page content -->
+    </section>
+  </main>
 
-<section class="container">
-  <h2>Contact Us</h2>
-  <p>Write your content here. Example:</p>
+  <!-- add the include-loader script so header/footer/wa are injected -->
+  <script>window.SITE_BASE = "";</script> <!-- optional: set base manually if needed -->
+  <script src="/assets/include-loader.js"></script>
 
-  <form id="contactForm">
-    <label>আপনার নাম:<br><input name="name" type="text" /></label><br><br>
-    <label>ইমেল:<br><input name="email" type="email" /></label><br><br>
-    <label>বার্তা:<br><textarea name="message" rows="6"></textarea></label><br><br>
-    <button type="submit">Send</button>
-  </form>
-</section>
-
-<script>
-  // optional: run page scripts after includes loaded (header/footer)
-  document.addEventListener('includes:loaded', ()=> {
-    console.log('header/footer injected — contact page ready');
-    // page-specific JS (form submit handler)
-    const f = document.getElementById('contactForm');
-    if(f) f.addEventListener('submit', (e)=> {
-      e.preventDefault();
-      alert('Thanks — form handling not implemented in demo.');
+  <!-- optional: page script that runs only after includes are loaded -->
+  <script>
+    document.addEventListener('includes:loaded', ()=> {
+      console.log('includes injected on plain HTML page');
+      // add page-specific JS here
     });
-  });
-</script>
+  </script>
+</body>
+</html>
