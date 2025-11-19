@@ -1,6 +1,7 @@
 // app.js
 (() => {
-  const DATA_URL = 'data.json';
+  // CONFIG
+  const DATA_URL = 'data.json';      // relative path
   const BATCH_SIZE = 10;
   const SENTINEL_ID = 'sentinel';
   const CARDS_CONTAINER_ID = 'cardsArea';
@@ -8,10 +9,12 @@
   const ENDMSG_ID = 'endMessage';
   const STATS_ID = 'stats';
 
+  // state
   let allData = [];
   let index = 0;
   let io = null;
 
+  // helpers
   const qs = (sel, parent = document) => parent.querySelector(sel);
   const qsa = (sel, parent = document) => Array.from(parent.querySelectorAll(sel));
 
@@ -31,6 +34,7 @@
     </svg>`;
   }
 
+  // create card element
   function createCard(item) {
     const article = document.createElement('article');
     article.className = 'card';
@@ -56,6 +60,7 @@
     return article;
   }
 
+  // append a batch of cards
   function appendBatch() {
     const container = document.getElementById(CARDS_CONTAINER_ID);
     const spinner = document.getElementById(SPINNER_ID);
@@ -81,6 +86,7 @@
     }, 120);
   }
 
+  // load data.json
   async function loadData() {
     try {
       const res = await fetch(DATA_URL);
@@ -94,6 +100,7 @@
     }
   }
 
+  // search function (used by desktop & mobile top-row search)
   function performSearch(q) {
     q = (q || '').trim().toLowerCase();
     const container = document.getElementById(CARDS_CONTAINER_ID);
@@ -117,6 +124,7 @@
     for (const it of matches) container.appendChild(createCard(it));
   }
 
+  // intersection observer
   function initObserver() {
     const sentinel = document.getElementById(SENTINEL_ID);
     if (!sentinel) {
@@ -131,6 +139,7 @@
     io.observe(sentinel);
   }
 
+  // mobile menu open/close and overlay
   function openMobileMenu() {
     const menu = document.getElementById('mobileMenu');
     if (!menu) return;
@@ -139,7 +148,6 @@
     showMenuOverlay();
     document.body.style.overflow = 'hidden';
   }
-
   function closeMobileMenu() {
     const menu = document.getElementById('mobileMenu');
     if (!menu) return;
@@ -175,6 +183,7 @@
     setTimeout(() => { overlay.parentNode && overlay.parentNode.removeChild(overlay); }, 260);
   }
 
+  // header hide/show on scroll
   function initHeaderScrollHide() {
     const header = document.getElementById('siteHeader');
     if (!header) return;
@@ -199,7 +208,9 @@
     }, { passive: true });
   }
 
+  // bind UI events
   function bindUI() {
+    // Desktop search
     const desktopSearchBtn = qs('#searchBtn');
     const desktopSearchInput = qs('#globalSearch');
     if (desktopSearchBtn && desktopSearchInput) {
@@ -207,26 +218,25 @@
       desktopSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') performSearch(desktopSearchInput.value); });
     }
 
-    const mobileSearchBtn = qs('#mobileSearchBtn');
-    const mobileSearchInput = qs('#mobileSearch');
-    if (mobileSearchBtn && mobileSearchInput) {
-      mobileSearchBtn.addEventListener('click', () => {
-        performSearch(mobileSearchInput.value);
-        closeMobileMenu();
+    // Mobile top-row search (globalSearchMobile)
+    const mobileTopSearch = qs('#globalSearchMobile');
+    if (mobileTopSearch) {
+      mobileTopSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          performSearch(mobileTopSearch.value);
+          // do not open/close menu on search; keep it simple
+        }
       });
-      mobileSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { performSearch(mobileSearchInput.value); closeMobileMenu(); }});
     }
 
+    // mobile menu toggle
     const menuToggle = qs('#menuToggle');
     const menuClose = qs('#mobileMenuClose');
     const mobileMenu = qs('#mobileMenu');
-    if (menuToggle && mobileMenu) {
-      menuToggle.addEventListener('click', () => openMobileMenu());
-    }
-    if (menuClose && mobileMenu) {
-      menuClose.addEventListener('click', () => closeMobileMenu());
-    }
+    if (menuToggle && mobileMenu) menuToggle.addEventListener('click', () => openMobileMenu());
+    if (menuClose && mobileMenu) menuClose.addEventListener('click', () => closeMobileMenu());
 
+    // close mobile menu when a link inside it is clicked
     if (mobileMenu) {
       mobileMenu.addEventListener('click', (ev) => {
         const a = ev.target.closest && ev.target.closest('a');
@@ -234,9 +244,11 @@
       });
     }
 
+    // global keyboard escape
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMobileMenu(); });
   }
 
+  // init sequence
   async function init() {
     if (!document.getElementById(CARDS_CONTAINER_ID)) {
       console.warn(`Element #${CARDS_CONTAINER_ID} not found — cards will not render.`);
@@ -251,6 +263,7 @@
     initObserver();
   }
 
+  // start
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
