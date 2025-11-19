@@ -1,6 +1,5 @@
-// app.js
+// app.js - full client app: lazy load, search, mobile menu, header hide-on-scroll
 (() => {
-  // CONFIG
   const DATA_URL = 'data.json';      // relative path
   const BATCH_SIZE = 10;
   const SENTINEL_ID = 'sentinel';
@@ -9,40 +8,22 @@
   const ENDMSG_ID = 'endMessage';
   const STATS_ID = 'stats';
 
-  // state
   let allData = [];
   let index = 0;
   let io = null;
 
-  // helpers
   const qs = (sel, parent = document) => parent.querySelector(sel);
   const qsa = (sel, parent = document) => Array.from(parent.querySelectorAll(sel));
 
-  function safeText(s) {
-    if (!s) return '';
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-  function safeAttr(s) {
-    if (!s) return '';
-    return String(s).replace(/"/g, '%22');
-  }
+  function safeText(s){ if(!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function safeAttr(s){ if(!s) return ''; return String(s).replace(/"/g,'%22'); }
 
-  function placeholderSVG() {
-    return `<svg width="140" height="140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
-      <rect width="100%" height="100%" fill="#f4f6f8"/>
-      <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#b0b7bd" font-size="13">No image</text>
-    </svg>`;
-  }
+  function placeholderSVG(){ return `<svg width="140" height="140" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#f4f6f8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#b0b7bd" font-size="13">No image</text></svg>`; }
 
-  // create card element
-  function createCard(item) {
+  function createCard(item){
     const article = document.createElement('article');
     article.className = 'card';
-
-    const imgHtml = item.img
-      ? `<img src="${safeAttr(item.img)}" alt="${safeText(item.title)}" loading="lazy">`
-      : placeholderSVG();
-
+    const imgHtml = item.img ? `<img src="${safeAttr(item.img)}" alt="${safeText(item.title)}" loading="lazy">` : placeholderSVG();
     article.innerHTML = `
       <div class="card-content">
         <div class="media">${imgHtml}</div>
@@ -55,111 +36,72 @@
             <a class="btn" href="${safeAttr(item.link)}" target="_blank" rel="noopener noreferrer">Buy Now</a>
           </div>
         </div>
-      </div>
-    `;
+      </div>`;
     return article;
   }
 
-  // append a batch of cards
-  function appendBatch() {
+  function appendBatch(){
     const container = document.getElementById(CARDS_CONTAINER_ID);
     const spinner = document.getElementById(SPINNER_ID);
     const endmsg = document.getElementById(ENDMSG_ID);
-    if (!container) return;
-
+    if(!container) return;
     spinner && (spinner.hidden = false);
-
-    setTimeout(() => {
+    setTimeout(()=>{
       const batch = allData.slice(index, index + BATCH_SIZE);
-      for (const item of batch) {
-        container.appendChild(createCard(item));
-      }
+      for(const it of batch) container.appendChild(createCard(it));
       index += batch.length;
       spinner && (spinner.hidden = true);
-
-      if (index >= allData.length) {
+      if(index >= allData.length){
         endmsg && (endmsg.hidden = false);
-        if (io && document.getElementById(SENTINEL_ID)) {
-          try { io.unobserve(document.getElementById(SENTINEL_ID)); } catch(e) {}
+        if(io && document.getElementById(SENTINEL_ID)){
+          try{ io.unobserve(document.getElementById(SENTINEL_ID)); }catch(e){}
         }
       }
     }, 120);
   }
 
-  // load data.json
-  async function loadData() {
-    try {
+  async function loadData(){
+    try{
       const res = await fetch(DATA_URL);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if(!res.ok) throw new Error('HTTP '+res.status);
       allData = await res.json();
       document.getElementById(STATS_ID) && (document.getElementById(STATS_ID).textContent = `${allData.length} items`);
       appendBatch();
-    } catch (err) {
-      console.error('Failed to load data.json:', err);
+    }catch(err){
+      console.error('Failed to load data.json', err);
       document.getElementById(STATS_ID) && (document.getElementById(STATS_ID).textContent = 'Failed to load items');
     }
   }
 
-  // search function (used by desktop & mobile top-row search)
-  function performSearch(q) {
-    q = (q || '').trim().toLowerCase();
+  function performSearch(q){
+    q = (q||'').trim().toLowerCase();
     const container = document.getElementById(CARDS_CONTAINER_ID);
-    if (!container) return;
+    if(!container) return;
     container.innerHTML = '';
     index = 0;
     document.getElementById(ENDMSG_ID) && (document.getElementById(ENDMSG_ID).hidden = true);
-
-    if (!q) {
-      appendBatch();
-      document.getElementById(STATS_ID) && (document.getElementById(STATS_ID).textContent = `${allData.length} items`);
-      return;
-    }
-
-    const matches = allData.filter(item => {
-      const hay = (item.title || '') + ' ' + (item.desc || '') + ' ' + (item.full_desc || '');
+    if(!q){ appendBatch(); document.getElementById(STATS_ID) && (document.getElementById(STATS_ID).textContent = `${allData.length} items`); return; }
+    const results = allData.filter(item=>{
+      const hay = (item.title||'') + ' ' + (item.desc||'') + ' ' + (item.full_desc||'');
       return hay.toLowerCase().includes(q);
     });
-
-    document.getElementById(STATS_ID) && (document.getElementById(STATS_ID).textContent = `${matches.length} matches`);
-    for (const it of matches) container.appendChild(createCard(it));
+    document.getElementById(STATS_ID) && (document.getElementById(STATS_ID).textContent = `${results.length} matches`);
+    for(const it of results) container.appendChild(createCard(it));
   }
 
-  // intersection observer
-  function initObserver() {
+  function initObserver(){
     const sentinel = document.getElementById(SENTINEL_ID);
-    if (!sentinel) {
-      console.warn('No sentinel element found for lazy loading.');
-      return;
-    }
-    io = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) appendBatch();
-      }
+    if(!sentinel) return;
+    io = new IntersectionObserver(entries=>{
+      entries.forEach(e=>{ if(e.isIntersecting) appendBatch(); });
     }, { rootMargin: '400px' });
     io.observe(sentinel);
   }
 
-  // mobile menu open/close and overlay
-  function openMobileMenu() {
-    const menu = document.getElementById('mobileMenu');
-    if (!menu) return;
-    menu.classList.add('open');
-    menu.setAttribute('aria-hidden', 'false');
-    showMenuOverlay();
-    document.body.style.overflow = 'hidden';
-  }
-  function closeMobileMenu() {
-    const menu = document.getElementById('mobileMenu');
-    if (!menu) return;
-    menu.classList.remove('open');
-    menu.setAttribute('aria-hidden', 'true');
-    hideMenuOverlay();
-    document.body.style.overflow = '';
-  }
-
-  function showMenuOverlay() {
+  // Mobile menu + overlay
+  function showMenuOverlay(){
     let overlay = document.getElementById('menuOverlay');
-    if (!overlay) {
+    if(!overlay){
       overlay = document.createElement('div');
       overlay.id = 'menuOverlay';
       overlay.style.position = 'fixed';
@@ -169,104 +111,102 @@
       overlay.style.opacity = '0';
       overlay.style.transition = 'opacity .22s ease';
       document.body.appendChild(overlay);
-      overlay.addEventListener('click', () => closeMobileMenu());
-      window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMobileMenu(); });
-      overlay.addEventListener('touchstart', (ev)=> ev.stopPropagation());
+      overlay.addEventListener('click', closeMobileMenu);
+      window.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeMobileMenu(); });
     }
     overlay.style.opacity = '1';
   }
-
-  function hideMenuOverlay() {
+  function hideMenuOverlay(){
     const overlay = document.getElementById('menuOverlay');
-    if (!overlay) return;
+    if(!overlay) return;
     overlay.style.opacity = '0';
-    setTimeout(() => { overlay.parentNode && overlay.parentNode.removeChild(overlay); }, 260);
+    setTimeout(()=>{ overlay.parentNode && overlay.parentNode.removeChild(overlay); }, 260);
+  }
+  function openMobileMenu(){
+    const menu = document.getElementById('mobileMenu');
+    if(!menu) return;
+    menu.classList.add('open'); menu.setAttribute('aria-hidden','false');
+    showMenuOverlay(); document.body.style.overflow = 'hidden';
+  }
+  function closeMobileMenu(){
+    const menu = document.getElementById('mobileMenu');
+    if(!menu) return;
+    menu.classList.remove('open'); menu.setAttribute('aria-hidden','true');
+    hideMenuOverlay(); document.body.style.overflow = '';
   }
 
-  // header hide/show on scroll
-  function initHeaderScrollHide() {
+  // Header hide on scroll
+  function initHeaderScrollHide(){
     const header = document.getElementById('siteHeader');
-    if (!header) return;
+    if(!header) return;
     let last = window.scrollY;
     let ticking = false;
-    window.addEventListener('scroll', () => {
+    window.addEventListener('scroll', ()=>{
       const current = window.scrollY;
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          if (current > last && current > 120) {
-            header.classList.add('hidden');
-            header.classList.remove('visible');
-          } else {
-            header.classList.remove('hidden');
-            header.classList.add('visible');
-          }
-          last = current;
-          ticking = false;
+      if(!ticking){
+        window.requestAnimationFrame(()=>{
+          if(current > last && current > 120){ header.classList.add('hidden'); header.classList.remove('visible'); }
+          else { header.classList.remove('hidden'); header.classList.add('visible'); }
+          last = current; ticking = false;
         });
         ticking = true;
       }
     }, { passive: true });
   }
 
-  // bind UI events
-  function bindUI() {
-    // Desktop search
+  // Bind UI
+  function bindUI(){
+    // desktop search
     const desktopSearchBtn = qs('#searchBtn');
     const desktopSearchInput = qs('#globalSearch');
-    if (desktopSearchBtn && desktopSearchInput) {
-      desktopSearchBtn.addEventListener('click', () => performSearch(desktopSearchInput.value));
-      desktopSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') performSearch(desktopSearchInput.value); });
+    if(desktopSearchBtn && desktopSearchInput){
+      desktopSearchBtn.addEventListener('click', ()=> performSearch(desktopSearchInput.value));
+      desktopSearchInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') performSearch(desktopSearchInput.value); });
     }
 
-    // Mobile top-row search (globalSearchMobile)
+    // mobile top-row search
     const mobileTopSearch = qs('#globalSearchMobile');
-    if (mobileTopSearch) {
-      mobileTopSearch.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          performSearch(mobileTopSearch.value);
-          // do not open/close menu on search; keep it simple
-        }
-      });
+    if(mobileTopSearch){
+      mobileTopSearch.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ performSearch(mobileTopSearch.value); } });
     }
 
-    // mobile menu toggle
+    // menu toggle
     const menuToggle = qs('#menuToggle');
     const menuClose = qs('#mobileMenuClose');
     const mobileMenu = qs('#mobileMenu');
-    if (menuToggle && mobileMenu) menuToggle.addEventListener('click', () => openMobileMenu());
-    if (menuClose && mobileMenu) menuClose.addEventListener('click', () => closeMobileMenu());
+    if(menuToggle && mobileMenu) menuToggle.addEventListener('click', openMobileMenu);
+    if(menuClose && mobileMenu) menuClose.addEventListener('click', closeMobileMenu);
 
-    // close mobile menu when a link inside it is clicked
-    if (mobileMenu) {
-      mobileMenu.addEventListener('click', (ev) => {
+    if(mobileMenu){
+      mobileMenu.addEventListener('click', (ev)=>{
         const a = ev.target.closest && ev.target.closest('a');
-        if (a) closeMobileMenu();
+        if(a) closeMobileMenu();
       });
     }
 
-    // global keyboard escape
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMobileMenu(); });
+    window.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeMobileMenu(); });
   }
 
-  // init sequence
-  async function init() {
-    if (!document.getElementById(CARDS_CONTAINER_ID)) {
-      console.warn(`Element #${CARDS_CONTAINER_ID} not found — cards will not render.`);
-    }
-    if (!document.getElementById(SENTINEL_ID)) {
-      console.warn(`Element #${SENTINEL_ID} (sentinel) not found — lazy loading will not work.`);
-    }
+  async function init(){
+    if(!document.getElementById(CARDS_CONTAINER_ID)) console.warn(`#${CARDS_CONTAINER_ID} not found`);
+    if(!document.getElementById(SENTINEL_ID)) console.warn(`#${SENTINEL_ID} (sentinel) not found`);
 
+    // Wait for includes loaded — some elements (menu buttons) come from header include.
+    const afterIncludes = new Promise(resolve=>{
+      if(document.querySelector('.site-header') || document.getElementById('menuToggle')) resolve();
+      // listen for loader event
+      document.addEventListener('includes:loaded', ()=> setTimeout(resolve, 20));
+      // fallback timeout
+      setTimeout(resolve, 500);
+    });
+
+    await afterIncludes;
     bindUI();
     initHeaderScrollHide();
     await loadData();
     initObserver();
   }
 
-  // start
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
