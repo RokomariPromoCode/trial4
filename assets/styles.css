@@ -1,0 +1,71 @@
+/* styles.css - simplified */
+:root{
+  --accent:#1f8a3d;
+  --muted:#666;
+  --card-bg:#fff;
+  --max-width:1080px;
+  --container-padding:18px;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter, system-ui, Arial;background:linear-gradient(180deg,#f7fbff,#fff);color:#111}
+.container{max-width:var(--max-width);margin:0 auto;padding:12px}
+.header-inner, .footer-inner{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.site-header{background:transparent;padding:12px 0;border-bottom:1px solid rgba(0,0,0,.04)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:48px;height:48px;object-fit:contain;border-radius:8px}
+.site-title .name{font-weight:800;display:block}
+.site-title .tag{font-size:12px;color:var(--muted)}
+.main-nav{position:relative}
+.hamburger{display:none;background:none;border:0;font-size:20px}
+.menu{list-style:none;padding:0;margin:0;display:flex;gap:10px}
+.menu a{color:inherit;text-decoration:none;padding:8px 10px;border-radius:8px}
+.right-controls{display:flex;gap:10px;align-items:center}
+
+/* search */
+.search-wrap{position:relative;display:flex;align-items:center}
+#globalSearch{padding:8px 10px;border-radius:8px;border:1px solid #ddd;width:240px}
+#searchBtn{margin-left:6px;padding:8px 10px;border-radius:8px;border:0;background:var(--accent);color:#fff}
+
+/* search results dropdown (optional) */
+.search-results{position:absolute;top:42px;left:0;right:0;background:#fff;border:1px solid #eee;border-radius:8px;padding:8px;z-index:60;max-height:260px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,0.08)}
+
+/* cards grid */
+.cards-area{display:flex;flex-direction:column;gap:14px;margin-top:10px;padding:0 6px}
+.card{display:flex;background:var(--card-bg);border-radius:var(--radius);box-shadow:0 8px 30px rgba(0,0,0,0.06);overflow:hidden;transition:transform .18s;align-items:stretch}
+.card:hover{transform:translateY(-5px)}
+.media{flex:0 0 180px;padding:12px;background:#fafafa;border-right:1px solid #f0f0f0;display:flex;align-items:center;justify-content:center}
+.media img{max-width:160px;max-height:160px;object-fit:contain;border-radius:6px}
+.body{padding:16px;display:flex;flex-direction:column;gap:10px}
+.title{font-weight:700;font-size:18px;line-height:1.35;margin:0}
+.hr{height:1px;background:#eee;border-radius:1px;margin:4px 0}
+.desc{color:var(--muted);font-size:14px;margin:0;line-height:1.5;max-height:3.4em;overflow:hidden}
+.offer-row{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+.offer-text{color:var(--accent);font-weight:700}
+.btn{background:var(--accent);color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:700}
+
+/* spinner & end message */
+.spinner, .end-message{padding:16px;text-align:center;color:var(--muted)}
+
+/* footer */
+.site-footer{margin-top:20px;padding:18px 0;background:transparent;border-top:1px solid rgba(0,0,0,0.04)}
+.footer-inner{display:flex;align-items:center;justify-content:space-between}
+.footer-links a{margin-left:12px;color:var(--muted);text-decoration:none}
+
+/* floating WhatsApp */
+.whatsapp-btn{position:fixed;right:18px;bottom:18px;background:#25D366;color:#fff;border-radius:50%;width:54px;height:54px;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(37,211,102,0.18);text-decoration:none;z-index:100}
+.whatsapp-btn svg{display:block}
+
+/* Responsive */
+@media (max-width:900px){
+  .menu{display:none}
+  .hamburger{display:inline-block}
+  .logo{width:44px;height:44px}
+}
+@media (max-width:680px){
+  #globalSearch{width:160px}
+  .media{flex:0 0 auto;width:100%;border-right:none;border-bottom:1px solid #f0f0f0}
+  .card{flex-direction:column}
+  .body{padding:14px}
+  .title{font-size:17px}
+}
